@@ -72,7 +72,10 @@ def predict_yolo(
 ) -> list[Prediction]:
     """Run an Ultralytics model and convert every result. image_id = file stem.
 
-    Ultralytics returns boxes already scaled back to original image pixels, in xyxy.
+    Ultralytics returns boxes already scaled back to original image pixels, in xyxy. Its predict
+    default (rect=True) pads one image, or a batch of equal shapes, only to a multiple of the stride
+    but pads a mixed batch to a full square, so results would depend on batch composition.
+    rect=False always letterboxes to imgsz x imgsz, as the service and static exports do (ADR-016).
     """
     class_map = build_class_map(model.names)
     predictions = []
@@ -83,6 +86,7 @@ def predict_yolo(
             max_det=MODEL_MAX_DET,
             imgsz=imgsz,
             device=device,
+            rect=False,  # square letterbox for every image: batch-independent (ADR-016)
             verbose=False,
         )
         for path, r in zip(chunk, results, strict=True):

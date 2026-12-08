@@ -63,6 +63,8 @@ def test_predict_yolo_batches_and_converts() -> None:
     preds = predict_yolo(model, paths, imgsz=512, batch=2)
     assert [c["n"] for c in model.calls] == [2, 2, 1]
     assert model.calls[0]["conf"] == 0.001 and model.calls[0]["imgsz"] == 512
+    # Square letterbox for every batch, so results do not depend on batch composition (ADR-016).
+    assert all(c["rect"] is False for c in model.calls)
     assert [p.image_id for p in preds] == [p.stem for p in paths]
     assert preds[0].labels.tolist() == [7] and preds[0].boxes.tolist() == [[1.0, 2.0, 30.0, 40.0]]
 
