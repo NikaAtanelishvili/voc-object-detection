@@ -46,8 +46,9 @@ report:
 bench:
 	@echo "not implemented yet (P6.3)"; exit 1
 
+# API at http://localhost:7860/docs, demo at /ui. Needs runs/<run_id>/weights/best.pt (configs/deploy.yaml).
 serve:
-	@echo "not implemented yet (P7.1)"; exit 1
+	$(UV) uvicorn app.main:app --host 0.0.0.0 --port 7860
 
 docker-build:
 	@echo "not implemented yet (P7.4)"; exit 1

@@ -65,8 +65,8 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "T20"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# scripts/ is not a package; this lets tests import e.g. `kaggle_run` directly.
-pythonpath = ["scripts"]
+# scripts/ is not a package; this lets tests import e.g. `kaggle_run` directly, and `app.main`.
+pythonpath = ["scripts", "."]
 addopts = "-ra --strict-markers"
 
 # Every environment of this project is Linux (dev machine, CI, Kaggle, the Docker Space). Resolving

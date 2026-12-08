@@ -568,3 +568,46 @@ only reloads and re-evaluates).
     stays unused until P5.2 (hard rule 4).
   - One seed per run cannot separate this effect from training randomness.
 - **Pinned versions:** none added.
+
+---
+
+## ADR-016: Serving the detector (Phase 7)
+
+- **Date:** 2026-12-09
+- **Status:** accepted
+- **Context:** Phase 7 serves E6s (ADR-003) as a FastAPI API plus a Gradio demo on a free CPU Space.
+  The reordered plan pulls P6.2's `Detector` interface forward with a PyTorch backend only.
+- **Decision:**
+  - **One interface.** `inference/detector.py::Detector` takes an RGB array and a confidence floor and
+    returns a `Prediction` with VOC indices, the schema the evaluator scores. `PyTorchBackend` wraps
+    Ultralytics and reuses `build_class_map` / `to_voc_prediction`, so E6's COCO-spelled names map
+    back to VOC. Phase 6 adds ONNX and OpenVINO backends behind it.
+  - **Square letterbox everywhere (`rect=False`).** Ultralytics' predict default (`rect=True`) pads
+    a single image, or a batch of equal shapes, only to a multiple of the stride, but pads a mixed
+    batch to a full square. A single-image service would therefore not run what we evaluated:
+    measured on E6s val, single-image prediction with the default scored lower than the recorded
+    metrics. With `rect=False`, one image at a time and batch 16 both reproduce the recorded val
+    metrics exactly, so the recorded numbers were square-letterbox numbers. `predict_yolo` and the
+    backend both pass `rect=False`. This also matches a static 640×640 export (Phase 6).
+    `tests/test_detector.py` checks backend-versus-`predict_yolo` agreement (locally, since it
+    needs weights).
+  - **Pinned weights.** `configs/deploy.yaml` names the Hub repo, file, commit revision (never a
+    branch) and sha256. `check_sha256` refuses any other file at startup.
+  - **No typed numbers in the app.** The default confidence is the F1-optimal threshold on val
+    (`scripts/operating_threshold.py`, PLAN.md §4). It and the val/test metrics that `/model-info`
+    reports are read from `results/runs/<run_id>/` when the app starts.
+  - **Testable without weights.** `create_app(cfg, load_detector, ...)` takes the detector factory.
+    The lifespan creates the detector once, and endpoints receive it through `Depends(get_detector)`.
+    Tests pass a fake, and the API and the UI share `app/core.py`, so they behave the same.
+  - **Dependencies.** A uv dependency group `app` (FastAPI, Gradio, uvicorn, python-multipart, pinned
+    exactly) is installed by default for dev and CI. The Docker image installs the runtime
+    dependencies plus `app`, never `dev`.
+- **Alternatives considered:**
+  - Keeping Ultralytics' default padding and re-measuring: it makes results depend on batch
+    composition, and the test split cannot be re-run casually (hard rule 4).
+  - Downloading weights at startup instead of at build time: the image would depend on the Hub at
+    every cold start; the build-time download is pinned and cached.
+- **Consequences:**
+  - Example images are six VOC Flickr images, with attribution (`app/examples/NOTICE.md`).
+  - The FP32/INT8 toggle waits for Phase 6.
+- **Pinned versions:** fastapi 0.165.2, gradio 6.33.0, python-multipart 0.0.34, uvicorn 0.56.0.
