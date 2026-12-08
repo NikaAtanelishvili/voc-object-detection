@@ -123,6 +123,13 @@ versions before and after our pip install *within* a run, so it passed correctly
 the base image between runs. E6n is the only run on the new image, a small confound when comparing it with the
 others. Weights evaluated locally (CPU) are unaffected.
 
+## Kaggle CPU image of the test evaluation (recorded 2026-12-08)
+
+`final_test_eval_20261106-0017_cfc221d` (2026-11-05, CPU kernel) ran on **Python 3.13.18** with torch
+`2.11.0+cpu` / torchvision `0.26.0+cpu` (its `kaggle_run.json`). That Python patch release differs from
+every GPU run (3.13.15 until E6s, 3.13.16 from E6n on). The test predictions are tied to the weights by
+sha256, and the run was CPU-only, so this does not affect the recorded results.
+
 ## Kaggle kernel runtime
 
 Recorded 2026-10-28 by the `env_check` smoke kernel (`configs/kaggle/env_check.yaml`, commit `d4cbed4`).
