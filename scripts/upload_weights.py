@@ -32,6 +32,7 @@ def model_card(cfg: DeployConfig) -> str:
     variants = json.loads((run_dir / "onnx_variants.json").read_text())
     parity = json.loads((run_dir / "web_parity.json").read_text())
     threshold = json.loads((run_dir / "operating_threshold.json").read_text())
+    n_train = json.loads((run_dir / "run_meta.json").read_text())["num_train_images"]
 
     def row(name: str, v: dict) -> str:
         file = v["file"] if name != "int8" else "(not published)"
@@ -60,8 +61,8 @@ best checkpoint of one experiment; `<run_id>` names the experiment (see the repo
 
 ## Deployed model: {cfg.exp_id} ({cfg.run_id})
 
-YOLO26s fine-tuned on VOC 2012 train (5145 images) from COCO weights, with all 20 COCO head rows
-copied and a short low-learning-rate schedule. It runs in the browser demo from
+YOLO26s fine-tuned on VOC 2012 train ({n_train} images) from COCO weights, with all 20 COCO head
+rows copied and a short low-learning-rate schedule. It runs in the browser demo from
 `{cfg.run_id}/onnx/best.onnx` (static 1×3×640×640 input, raw head output, NMS done by the caller).
 
 | Split | mAP50 | mAP50-95 |

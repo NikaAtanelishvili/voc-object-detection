@@ -76,5 +76,6 @@ web-local:
 web-parity:
 	$(UV) python scripts/web_parity.py
 
+# Publish the static demo to the Hugging Face Space (needs HF_TOKEN; the Space must exist, SDK static).
 deploy:
-	@echo "not implemented yet (P7.7)"; exit 1
+	$(UV) python scripts/deploy_space.py

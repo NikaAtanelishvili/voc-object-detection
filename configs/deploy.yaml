@@ -1,6 +1,6 @@
-# The deployed model (ADR-003: E6s), pinned to a Hub commit and the checkpoint's sha256 (docs/ENVIRONMENT.md,
-# Weight backups). The service refuses weights whose sha256 differs. P7.6 updates hub_repo/revision when the
-# weights move to the public model repo with a model card.
+# The deployed model (ADR-003: E6s). best.pt is pinned by Hub commit and sha256 (the local REST API
+# refuses any other file); web_model_* is the ONNX file the static web demo loads, also pinned
+# (written by scripts/upload_weights.py).
 exp_id: E6s
 run_id: E6s_20261102-1659_3f5e706
 hub_repo: nikaata007/vocdet-models
@@ -8,3 +8,7 @@ hub_filename: E6s_20261102-1659_3f5e706/weights/best.pt
 hub_revision: f8bedb9960720e7bd861584f294a507b9ecdfca9
 weights_sha256: abca25a6bdb9197439b094fcac0767425a8cf9a1b21d85dac87463537060eb66
 imgsz: 640
+web_model_repo: nikaata007/vocdet-models
+web_model_file: E6s_20261102-1659_3f5e706/onnx/best.onnx
+web_model_revision: 370057c64eb3fe4addfe0fd0bb0e48bce97582db
+web_model_sha256: bfb804d367de2f7c0bb3479782d0b3da88b3d9800ed1801fa615ef9072ee5bda
