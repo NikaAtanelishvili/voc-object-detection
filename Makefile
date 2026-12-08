@@ -50,11 +50,15 @@ bench:
 serve:
 	$(UV) uvicorn app.main:app --host 0.0.0.0 --port 7860
 
+# HF_TOKEN from .env reaches the build only as a BuildKit secret (needed while the model repo is
+# private; never written to a layer). An empty token is ignored by app/download_weights.py.
 docker-build:
-	@echo "not implemented yet (P7.4)"; exit 1
+	set -a; [ -f .env ] && . ./.env; set +a; \
+	HF_TOKEN="$${HF_TOKEN:-}" docker build -f app/Dockerfile --secret id=hf_token,env=HF_TOKEN \
+		--build-arg GIT_SHA=$$(git rev-parse --short HEAD) -t vocdet-demo .
 
 docker-run:
-	@echo "not implemented yet (P7.4)"; exit 1
+	docker run --rm -p 7860:7860 vocdet-demo
 
 deploy:
 	@echo "not implemented yet (P7.7)"; exit 1
