@@ -191,6 +191,24 @@ class DataConfig(BaseModel):
     )
 
 
+class DeployConfig(BaseModel):
+    """configs/deploy.yaml: the one deployed model, pinned by Hub revision and sha256 (Phase 7)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    exp_id: str
+    run_id: str = Field(
+        description="Canonical run; its results/runs/<run_id>/ files feed /model-info."
+    )
+    hub_repo: str
+    hub_filename: str
+    hub_revision: str = Field(
+        pattern=r"^[0-9a-f]{40}$", description="Commit on the Hub, never a branch."
+    )
+    weights_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    imgsz: int = 640
+
+
 ConfigT = TypeVar("ConfigT", bound=BaseModel)
 
 

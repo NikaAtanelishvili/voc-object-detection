@@ -1,0 +1,10 @@
+# The deployed model (ADR-003: E6s), pinned to a Hub commit and the checkpoint's sha256 (docs/ENVIRONMENT.md,
+# Weight backups). The service refuses weights whose sha256 differs. P7.6 updates hub_repo/revision when the
+# weights move to the public model repo with a model card.
+exp_id: E6s
+run_id: E6s_20261102-1659_3f5e706
+hub_repo: nikaata007/vocdet-models
+hub_filename: E6s_20261102-1659_3f5e706/weights/best.pt
+hub_revision: f8bedb9960720e7bd861584f294a507b9ecdfca9
+weights_sha256: abca25a6bdb9197439b094fcac0767425a8cf9a1b21d85dac87463537060eb66
+imgsz: 640
