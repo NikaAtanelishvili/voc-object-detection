@@ -405,3 +405,13 @@ Every departure from `PLAN.md` is logged here at the moment it happens (CLAUDE.m
   unstable 95% CI endpoints.
 - **Impact:** the optimization results and the deployed backend change once more at the end. GPU +0.4 h.
 - **ADR:** ADR-003 and ADR-014 (resample count)
+
+### 2026-12-08 — Phase 7 start: test split removed from the `eval` and `errors` CLIs
+- **Planned:** P2.x made `vocdet eval` and `vocdet errors` accept `--split train|val|test`.
+- **Actual:** `--split` now accepts only train and val (`cli.py::CLI_SPLITS`), and a test checks that
+  `test` is rejected. The test split is reachable only through `scripts/final_test_eval.py`, with its
+  once-only guard.
+- **Reason:** the Phase 5 gate found that the CLIs could score test without that guard. Hard rule 4 is
+  now enforced in code (owner approval at the Phase 5 gate).
+- **Impact:** none on results. No committed result used these CLIs on test.
+- **ADR:** none

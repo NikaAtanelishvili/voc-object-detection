@@ -8,6 +8,10 @@ from vocdet import __version__
 
 logger = logging.getLogger(__name__)
 
+# The test split is deliberately absent: only scripts/final_test_eval.py may score it, once per
+# model and with a logged reason for any rerun (hard rule 4).
+CLI_SPLITS = ("train", "val")
+
 
 def add_data_dir_arguments(parser: argparse.ArgumentParser) -> None:
     """--data-dir, --data-config, --resolve-only: shared by commands that read prepared data."""
@@ -84,14 +88,14 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = sub.add_parser("eval", help="Evaluate a predictions JSON on a split (the one evaluator).")
     ev.add_argument("--pred", type=Path, required=True, help="Predictions JSON (eval/schema.py).")
-    ev.add_argument("--split", choices=["train", "val", "test"], default="val")
+    ev.add_argument("--split", choices=CLI_SPLITS, default="val")
     ev.add_argument("--annotations", type=Path, default=Path("data/processed/annotations.parquet"))
     ev.add_argument("--splits-dir", type=Path, default=Path("splits"))
     ev.add_argument("--out", type=Path, help="Write metrics JSON here (default: print only).")
 
     errors = sub.add_parser("errors", help="TIDE-lite error analysis of a predictions JSON.")
     errors.add_argument("--pred", type=Path, required=True)
-    errors.add_argument("--split", choices=["train", "val", "test"], default="val")
+    errors.add_argument("--split", choices=CLI_SPLITS, default="val")
     errors.add_argument("--threshold", type=float, default=0.5, help="Minimum detection score.")
     errors.add_argument(
         "--annotations", type=Path, default=Path("data/processed/annotations.parquet")
