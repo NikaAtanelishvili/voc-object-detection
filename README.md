@@ -3,12 +3,24 @@
 End-to-end 20-class object detection on **Pascal VOC 2012** with PyTorch. A two-stage detector
 (torchvision Faster R-CNN, own training loop) is compared against one-stage Ultralytics YOLO26 models
 through controlled ablations and one shared evaluator. The best model is optimized for **CPU inference**
-(ONNX / OpenVINO FP32 / INT8) and served as a **FastAPI + Gradio** app on a free Hugging Face Space.
+(ONNX) and runs **in the browser** on a free static Hugging Face Space (ONNX Runtime Web); a
+**FastAPI + Gradio** service with Docker serves the same model as a local REST API.
 Training runs on Kaggle GPUs; all code is developed and tested locally.
 
 ## Live demo
 
-TODO (Phase 7)
+Static Hugging Face Space: link added once it is published. The page (`web/`) runs the deployed model,
+E6s (YOLO26s), entirely in the browser with ONNX Runtime Web: WebGPU when available, WASM otherwise.
+Images never leave the device. The model loads from the public model repo at a pinned commit.
+
+The browser repeats the Python pre- and postprocessing in JavaScript (letterbox, decoding, NMS).
+`make web-parity` runs val images through both in headless Chromium and checks that the boxes and
+scores agree. To run the page locally against your own exported model:
+
+```bash
+make onnx        # export FP32 / FP16 / INT8 ONNX and measure each on val
+make web-local   # build the site with the local model, serve it at http://localhost:8000
+```
 
 ## Results
 
@@ -59,6 +71,7 @@ src/vocdet/   data pipeline, models, training (Faster R-CNN loop, YOLO wrapper),
 scripts/      Kaggle runs and pulls, results collection, bootstrap CIs, final test evaluation, reports
 configs/      one YAML per experiment, data and deploy configs
 app/          FastAPI service, Gradio UI, Dockerfile, example images
+web/          static in-browser demo (index.html + detector.js on ONNX Runtime Web)
 results/      metrics, per-run configs and metadata, paired comparisons (small text files only)
 reports/      experiment, EDA and error-analysis reports (tables generated from results/)
 splits/       frozen train/val/test image-ID lists
