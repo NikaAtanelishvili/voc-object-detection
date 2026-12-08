@@ -10,6 +10,9 @@
 *_openvino_model/
 kaggle/kernels/
 
+# Built static Space (scripts/build_web.py)
+/dist/
+
 # Python / tooling
 __pycache__/
 *.py[cod]

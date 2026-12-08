@@ -207,6 +207,11 @@ class DeployConfig(BaseModel):
     )
     weights_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     imgsz: int = 640
+    # The ONNX model the static web demo loads (ADR-017); unset until it is uploaded to the Hub.
+    web_model_repo: str | None = None
+    web_model_file: str | None = None
+    web_model_revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    web_model_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 ConfigT = TypeVar("ConfigT", bound=BaseModel)

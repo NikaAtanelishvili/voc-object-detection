@@ -1,6 +1,6 @@
-# Developer entry points. Every target is listed in CLAUDE.md; stubs name the task that implements them.
+# Developer entry points (make <target>). Stubs name the task that implements them.
 .PHONY: setup fmt fmt-check lint test check kaggle-run kaggle-pull results report bench serve \
-	docker-build docker-run deploy
+	docker-build docker-run deploy onnx web web-local web-parity
 
 UV := uv run
 
@@ -59,6 +59,22 @@ docker-build:
 
 docker-run:
 	docker run --rm -p 7860:7860 vocdet-demo
+
+# Static in-browser demo (ADR-017). onnx: export FP32/FP16/INT8 and measure them on val.
+# web: build dist/space; web-local serves it with the local model at http://localhost:8000.
+onnx:
+	$(UV) python scripts/export_onnx.py
+
+web:
+	$(UV) python scripts/build_web.py
+
+web-local:
+	$(UV) python scripts/build_web.py --model-url model.onnx --out dist/local
+	cp runs/$$($(UV) python -c "import yaml; print(yaml.safe_load(open('configs/deploy.yaml'))['run_id'])")/weights/best.onnx dist/local/model.onnx
+	cd dist/local && python3 -m http.server 8000
+
+web-parity:
+	$(UV) python scripts/web_parity.py
 
 deploy:
 	@echo "not implemented yet (P7.7)"; exit 1
