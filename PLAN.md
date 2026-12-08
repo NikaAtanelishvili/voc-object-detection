@@ -434,7 +434,7 @@ batch, seed=42, deterministic=True, patience, freeze, optimizer` left as the mod
 
 ### Phase 7 — Application and deployment (Day 6)
 
-- [ ] **P7.1** `app/main.py` (FastAPI):
+- [x] **P7.1** `app/main.py` (FastAPI):
   - `GET /health` → status, model variant, version, git sha.
   - `GET /model-info` → classes, backend, imgsz, operating threshold, val metrics of the deployed model.
   - `POST /predict` (multipart image; query `conf`, `classes` filter, `backend`) → JSON with detections
@@ -443,11 +443,11 @@ batch, seed=42, deterministic=True, patience, freeze, optimizer` left as the mod
   - Validation: accept only JPEG/PNG/WebP, max 10 MB, decode errors → 400, wrong type → 415, too big → 413,
     unknown class name → 422. Load the model once at startup (lifespan), and use dependency injection so tests
     can swap in a fake detector.
-- [ ] **P7.2** `app/ui.py`: Gradio Blocks mounted at `/ui` (and redirect `/` → `/ui`). It has image upload,
+- [x] **P7.2** `app/ui.py`: Gradio Blocks mounted at `/ui` (and redirect `/` → `/ui`). It has image upload,
       bundled example images (from VOC test — check the license note and use a few), a confidence slider, a class
       filter, and a **backend toggle FP32 vs INT8** so reviewers can see the optimization live. Outputs: annotated
       image, detections table, counts, latency.
-- [ ] **P7.3** Tests with FastAPI `TestClient` and a fake detector: happy path, each error code, class filter,
+- [x] **P7.3** Tests with FastAPI `TestClient` and a fake detector: happy path, each error code, class filter,
       and the counts aggregation. CI never needs real weights.
 - [ ] **P7.4** `app/Dockerfile`: python 3.13 slim (owner decision 2026-10-28), non-root user, only the runtime deps (no training deps), port
       7860, weights downloaded from the HF Hub **at a pinned revision** at build time. A healthcheck is defined.
