@@ -25,13 +25,48 @@ make check   # format check + lint + tests
 
 TODO (exact commands per experiment, Phase 8)
 
-## API usage
+## Run locally (REST API + demo)
 
-TODO (Phase 7)
+The FastAPI service (with a Gradio demo at `/ui`) runs the deployed model, E6s, on CPU. It needs the
+pinned checkpoint, either at `runs/<run_id>/weights/best.pt` (see `configs/deploy.yaml`) or through Docker,
+which downloads it at build time and checks its sha256.
+
+```bash
+make serve                         # http://localhost:7860/docs (API), /ui (demo)
+make docker-build && make docker-run   # same service in a container (non-root, healthcheck on /health)
+```
+
+```bash
+curl -F "file=@app/examples/2008_000982.jpg;type=image/jpeg" "localhost:7860/predict?conf=0.43"
+curl -F "file=@app/examples/2008_000982.jpg;type=image/jpeg" localhost:7860/predict/annotated -o out.png
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | status, model, version, git sha |
+| `GET /model-info` | classes, backend, image size, default threshold, val/test metrics (read from `results/`) |
+| `POST /predict` | multipart image (JPEG/PNG/WebP, ≤10 MB); query `conf`, `classes` (comma-separated VOC names) |
+| `POST /predict/annotated` | same, returns a PNG with boxes |
+
+Errors: 415 unsupported type, 413 too large, 400 undecodable, 422 unknown class or bad parameter. The
+default confidence is the model's F1-optimal threshold on val.
 
 ## Project structure
 
-TODO (Phase 8). See `PLAN.md` §2 for the target layout.
+```
+src/vocdet/   data pipeline, models, training (Faster R-CNN loop, YOLO wrapper), the one evaluator,
+              error analysis, inference backends (Detector interface)
+scripts/      Kaggle runs and pulls, results collection, bootstrap CIs, final test evaluation, reports
+configs/      one YAML per experiment, data and deploy configs
+app/          FastAPI service, Gradio UI, Dockerfile, example images
+results/      metrics, per-run configs and metadata, paired comparisons (small text files only)
+reports/      experiment, EDA and error-analysis reports (tables generated from results/)
+splits/       frozen train/val/test image-ID lists
+tests/        unit tests; CI never needs the dataset or weights
+```
+
+Comments that cite `PLAN.md`, `ADR-n` or `docs/` refer to the author's design notes, which are kept
+outside this repository.
 
 ## Licenses
 

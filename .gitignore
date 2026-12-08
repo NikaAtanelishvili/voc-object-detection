@@ -26,3 +26,9 @@ htmlcov/
 .vscode/
 .idea/
 .DS_Store
+
+# Private planning and process notes: kept locally, not published (owner decision 2026-12-09)
+/docs/
+/PLAN.md
+/CLAUDE.md
+/reports/AI_USAGE.md
