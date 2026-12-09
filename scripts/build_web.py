@@ -30,7 +30,7 @@ colorTo: gray
 sdk: static
 app_file: index.html
 license: agpl-3.0
-short_description: YOLO26s on Pascal VOC, running in the browser (ONNX Runtime Web)
+short_description: YOLO26s on Pascal VOC, in the browser (ONNX Runtime Web)
 ---
 
 # Pascal VOC object detector

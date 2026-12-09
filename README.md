@@ -9,9 +9,14 @@ Training runs on Kaggle GPUs; all code is developed and tested locally.
 
 ## Live demo
 
-Static Hugging Face Space: link added once it is published. The page (`web/`) runs the deployed model,
-E6s (YOLO26s), entirely in the browser with ONNX Runtime Web: WebGPU when available, WASM otherwise.
-Images never leave the device. The model loads from the public model repo at a pinned commit.
+**<https://huggingface.co/spaces/nikaata007/vocdet-demo>**. The page alone, without the Hugging Face
+frame: <https://nikaata007-vocdet-demo.static.hf.space>.
+
+The page (`web/`) runs the deployed model, E6s (YOLO26s), entirely in the browser with ONNX Runtime
+Web: WebGPU when available, WASM otherwise. Images never leave the device. The model loads from
+[`nikaata007/vocdet-models`](https://huggingface.co/nikaata007/vocdet-models) at a pinned commit. The
+first visit downloads the model (about 38 MB), so expect a few seconds before the first detection.
+`make deploy` rebuilds and publishes the Space.
 
 The browser repeats the Python pre- and postprocessing in JavaScript (letterbox, decoding, NMS).
 `make web-parity` runs val images through both in headless Chromium and checks that the boxes and
