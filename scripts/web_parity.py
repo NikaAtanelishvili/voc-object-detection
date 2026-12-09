@@ -54,6 +54,10 @@ TOLERANCES = {
     ("webgpu", "fp16"): (1.0, 0.01),
 }
 MARGIN = 0.02
+# A web variant is accuracy-equivalent to the evaluated model if |Δ| on val mAP50 and mAP50-95 is
+# at most this (tests/test_web_records.py). Chosen on 2026-12-10, after the FP16 measurement, but
+# far below the seed-to-seed spread (0.013) and the rejected INT8 loss (-0.018).
+VAL_MAP_EQUIVALENCE = 0.005
 GPU_FLAGS = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-vulkan=native",
              "--use-angle=vulkan", "--ignore-gpu-blocklist"]  # fmt: skip
 
