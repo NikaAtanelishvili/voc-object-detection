@@ -62,7 +62,17 @@ def model_labels(onnx_path: Path) -> list[str]:
     return [VOC_CLASSES[class_map[i]] for i in range(len(names))]
 
 
-def build(out: Path, model_url: str, onnx_path: Path, cfg: DeployConfig) -> Path:
+def fp16_url(cfg: DeployConfig) -> str | None:
+    """The pinned FP16 file for the WebGPU path, if configs/deploy.yaml names one."""
+    if not (cfg.web_model_fp16_file and cfg.web_model_revision):
+        return None
+    repo = cfg.web_model_repo or cfg.hub_repo
+    return f"{HUB}/{repo}/resolve/{cfg.web_model_revision}/{cfg.web_model_fp16_file}"
+
+
+def build(
+    out: Path, model_url: str, onnx_path: Path, cfg: DeployConfig, model_url_fp16: str | None = None
+) -> Path:
     run_dir = REPO_ROOT / "results" / "runs" / cfg.run_id
     threshold = json.loads((run_dir / "operating_threshold.json").read_text())
     val = json.loads((run_dir / "metrics.json").read_text())
@@ -80,7 +90,7 @@ def build(out: Path, model_url: str, onnx_path: Path, cfg: DeployConfig) -> Path
         "threshold": threshold["operating_threshold"]["threshold"],
         "labels": model_labels(onnx_path),
         "metrics": {"val_map50": val["map50"], "test_map50": test["map50"]},
-        "model": {"url": model_url, "run_id": cfg.run_id},
+        "model": {"url": model_url, "url_fp16": model_url_fp16, "run_id": cfg.run_id},
         "examples": [f"examples/{p.name}" for p in examples],
     }
     (out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
@@ -109,7 +119,8 @@ def main() -> int:
         sys.exit(
             "configs/deploy.yaml has no web_model_revision/web_model_file yet; pass --model-url"
         )
-    print(build(args.out, model_url, onnx_path, cfg))  # noqa: T201  (script output)
+    model_url_fp16 = None if args.model_url else fp16_url(cfg)
+    print(build(args.out, model_url, onnx_path, cfg, model_url_fp16))  # noqa: T201
     return 0
 
 

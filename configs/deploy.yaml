@@ -12,3 +12,6 @@ web_model_repo: nikaata007/vocdet-models
 web_model_file: E6s_20261102-1659_3f5e706/onnx/best.onnx
 web_model_revision: 370057c64eb3fe4addfe0fd0bb0e48bce97582db
 web_model_sha256: bfb804d367de2f7c0bb3479782d0b3da88b3d9800ed1801fa615ef9072ee5bda
+# FP16 (val deltas in results/runs/<run_id>/onnx_variants.json): loaded only on WebGPU with shader-f16.
+web_model_fp16_file: E6s_20261102-1659_3f5e706/onnx/best_fp16.onnx
+web_model_fp16_sha256: 8e20e420cf36113f92937f9b3e789cf0e88e239946b6bceefd07f9590dfe99a2

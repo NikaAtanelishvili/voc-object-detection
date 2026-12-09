@@ -118,27 +118,35 @@ export function decode(output, dims, conf, imageW, imageH, lb) {
 }
 
 export class Detector {
-  static async create(modelUrl, config) {
-    const providers = [];
-    if (navigator.gpu) providers.push("webgpu");
-    providers.push("wasm");
-    let session, backend;
-    for (const p of providers) {
-      try {
-        session = await ort.InferenceSession.create(modelUrl, { executionProviders: [p] });
-        backend = p;
-        break;
-      } catch (err) {
-        console.warn(`${p} unavailable:`, err);
+  // models: {fp32, fp16?}. WebGPU runs FP16 when the GPU has shader-f16 (half the download, val mAP
+  // within 2e-4 of FP32), else FP32; WASM always runs FP32, the exactly evaluated model.
+  // force: "webgpu" | "wasm" | null, for the parity test.
+  static async create(models, config, force = null) {
+    const attempts = [];
+    if (force !== "wasm" && navigator.gpu) {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (adapter) {
+        ort.env.webgpu.adapter = adapter; // the session uses the adapter we checked
+        if (models.fp16 && adapter.features.has("shader-f16")) attempts.push(["webgpu", models.fp16, "fp16"]);
+        attempts.push(["webgpu", models.fp32, "fp32"]);
       }
     }
-    if (!session) throw new Error("Could not create an ONNX Runtime session (WebGPU and WASM failed)");
-    return new Detector(session, backend, config);
+    if (force !== "webgpu") attempts.push(["wasm", models.fp32, "fp32"]);
+    for (const [backend, url, precision] of attempts) {
+      try {
+        const session = await ort.InferenceSession.create(url, { executionProviders: [backend] });
+        return new Detector(session, backend, precision, config);
+      } catch (err) {
+        console.warn(`${backend} ${precision} unavailable:`, err);
+      }
+    }
+    throw new Error(`Could not create an ONNX Runtime session (tried ${attempts.map((a) => a.slice(0, 1).concat(a[2]).join(" ")).join(", ") || "nothing"})`);
   }
 
-  constructor(session, backend, config) {
+  constructor(session, backend, precision, config) {
     this.session = session;
     this.backend = backend;
+    this.precision = precision;
     // WASM threads need SharedArrayBuffer, which needs a cross-origin isolated page (COOP + COEP);
     // onnxruntime-web then picks its own default thread count and records it here.
     this.threads = backend === "wasm" ? (self.crossOriginIsolated ? ort.env.wasm.numThreads : 1) : null;

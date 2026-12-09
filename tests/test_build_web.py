@@ -21,7 +21,7 @@ def test_site_config_comes_from_results_and_model_metadata(tmp_path: Path) -> No
     threshold = json.loads((run_dir / "operating_threshold.json").read_text())
     assert config["threshold"] == threshold["operating_threshold"]["threshold"]
     assert config["labels"] == list(VOC_CLASSES)
-    assert config["model"] == {"url": "model.onnx", "run_id": cfg.run_id}
+    assert config["model"] == {"url": "model.onnx", "url_fp16": None, "run_id": cfg.run_id}
     assert {"index.html", "detector.js", "config.json", "README.md"} <= {
         p.name for p in site.iterdir()
     }

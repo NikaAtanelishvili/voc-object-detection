@@ -212,6 +212,9 @@ class DeployConfig(BaseModel):
     web_model_file: str | None = None
     web_model_revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
     web_model_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    # FP16 variant for the web page's WebGPU path (same repo and revision; WASM stays FP32).
+    web_model_fp16_file: str | None = None
+    web_model_fp16_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 ConfigT = TypeVar("ConfigT", bound=BaseModel)

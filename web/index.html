@@ -63,7 +63,10 @@
   const $ = (id) => document.getElementById(id);
   const config = await (await fetch("config.json")).json();
   const params = new URLSearchParams(location.search);
-  const modelUrl = params.get("model") ?? config.model.url;
+  // ?model= / ?model_fp16= override the pinned files (local tests); ?backend=webgpu|wasm forces one.
+  const models = params.has("model")
+    ? { fp32: params.get("model"), fp16: params.get("model_fp16") }
+    : { fp32: config.model.url, fp16: config.model.url_fp16 };
 
   $("conf").value = config.threshold;
   $("confValue").textContent = config.threshold.toFixed(2);
@@ -77,10 +80,10 @@
 
   let detector, current = null, last = null;
   try {
-    detector = await Detector.create(modelUrl, config);
+    detector = await Detector.create(models, config, params.get("backend"));
     $("status").textContent = "Model ready. Choose an image or an example.";
     const threads = detector.threads ? `, ${detector.threads} thread${detector.threads > 1 ? "s" : ""}` : "";
-    $("backend").textContent = `ms per image (${detector.backend}${threads})`;
+    $("backend").textContent = `ms per image (${detector.backend} ${detector.precision}${threads})`;
   } catch (err) {
     $("status").textContent = `Could not load the model: ${err.message}`;
     throw err;
@@ -141,6 +144,8 @@
   window.vocdet = {
     ready: true,
     threads: detector.threads,
+    backend: detector.backend,
+    precision: detector.precision,
     async detectUrl(url, conf) {
       const image = await loadImage(await (await fetch(url)).blob());
       return (await detector.detect(image.data, conf)).detections;
