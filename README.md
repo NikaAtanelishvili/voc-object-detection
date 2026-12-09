@@ -13,14 +13,22 @@ Training runs on Kaggle GPUs; all code is developed and tested locally.
 frame: <https://nikaata007-vocdet-demo.static.hf.space>.
 
 The page (`web/`) runs the deployed model, E6s (YOLO26s), entirely in the browser with ONNX Runtime
-Web: WebGPU when available, WASM otherwise. Images never leave the device. The model loads from
-[`nikaata007/vocdet-models`](https://huggingface.co/nikaata007/vocdet-models) at a pinned commit. The
-first visit downloads the model (about 38 MB), so expect a few seconds before the first detection.
-`make deploy` rebuilds and publishes the Space.
+Web. Images never leave the device. The model loads from
+[`nikaata007/vocdet-models`](https://huggingface.co/nikaata007/vocdet-models) at a pinned commit:
+- **WebGPU** (GPU with FP16 shader support): the FP16 model, 19 MB. Its accuracy over all of val
+  matches the evaluated model.
+- **WebGPU** without FP16 support: the FP32 model, 38 MB.
+- **WASM** (no WebGPU): the FP32 model on several threads. The Space sends COOP/COEP headers, which
+  makes the page cross-origin isolated.
+
+The first visit downloads the model, so expect a few seconds before the first detection. The page
+shows which path it runs. `make deploy` rebuilds and publishes the Space, and
+`uv run python scripts/smoke_test_live.py [--gpu]` checks the live page.
 
 The browser repeats the Python pre- and postprocessing in JavaScript (letterbox, decoding, NMS).
 `make web-parity` runs val images through both in headless Chromium and checks that the boxes and
-scores agree. To run the page locally against your own exported model:
+scores agree. `scripts/web_parity.py --backend webgpu --variant fp16 --val-map` scores the browser
+path on all of val. To run the page locally against your own exported model:
 
 ```bash
 make onnx        # export FP32 / FP16 / INT8 ONNX and measure each on val
