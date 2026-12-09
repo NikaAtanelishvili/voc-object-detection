@@ -114,6 +114,7 @@ def test_conf_and_class_filter(client: TestClient) -> None:
         ({"classes": "dog,unicorn"}, upload(), 422),
         ({"conf": 1.5}, upload(), 422),
         ({"backend": "openvino-int8"}, upload(), 422),  # arrives with Phase 6
+        ({"backend": "pytorch"}, upload(), 422),  # the fake server runs "fake"
     ],
 )
 def test_error_codes(client: TestClient, params: dict, files: dict, status: int) -> None:

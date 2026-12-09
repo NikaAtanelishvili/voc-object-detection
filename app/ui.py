@@ -11,8 +11,8 @@ from pathlib import Path
 import gradio as gr
 from PIL import Image
 
-from app.core import annotate, detect
 from vocdet.constants import VOC_CLASSES
+from vocdet.inference.service import annotate, detect
 
 EXAMPLES = sorted(str(p) for p in (Path(__file__).parent / "examples").glob("*.jpg"))
 

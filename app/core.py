@@ -1,26 +1,22 @@
-"""What the API and the UI share: image decoding, one detection call, and drawing (Phase 7).
+"""What the API and the UI share on top of vocdet.inference.service: upload validation (Phase 7).
 
-Both front ends call the same functions, so the demo shows exactly what the API returns. Errors are
-raised as specific exceptions that app/main.py turns into HTTP status codes.
+The detection call and drawing live in vocdet.inference.service, used by the API, the UI and the
+`vocdet predict` CLI alike, so all three return exactly the same detections. Errors are raised as
+specific exceptions that app/main.py turns into HTTP status codes.
 """
 
 import io
 import json
-import time
-from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, UnidentifiedImageError
 
 from vocdet.config import DeployConfig
 from vocdet.constants import VOC_CLASSES
-from vocdet.eval.visualize import detection_texts, draw_boxes
-from vocdet.inference.detector import Detector
+from vocdet.inference.service import operating_threshold
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 ALLOWED_TYPES = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
-BOX_COLOR = (230, 0, 0)
 
 
 class UnsupportedImageTypeError(ValueError):
@@ -37,6 +33,10 @@ class UndecodableImageError(ValueError):
 
 class UnknownClassError(ValueError):
     """A class filter names something that is not a VOC class (HTTP 422)."""
+
+
+class WrongBackendError(ValueError):
+    """The request asks for a backend this server does not run (HTTP 422)."""
 
 
 def decode_upload(data: bytes, content_type: str | None) -> Image.Image:
@@ -68,71 +68,10 @@ def parse_classes(classes: list[str] | None) -> set[int] | None:
     return {VOC_CLASSES.index(name) for name in names}
 
 
-@dataclass
-class DetectionResult:
-    detections: list[dict]
-    counts_per_class: dict[str, int]
-    inference_ms: float
-    image_size: dict[str, int]
-    threshold: float
-    backend: str
-
-    def as_dict(self) -> dict:
-        return self.__dict__.copy()
-
-
-def detect(
-    detector: Detector, image: Image.Image, conf: float, classes: set[int] | None
-) -> DetectionResult:
-    """Run the detector once and build the response: detections sorted by score, counts by class."""
-    start = time.perf_counter()
-    prediction = detector.predict(np.asarray(image), conf)
-    inference_ms = (time.perf_counter() - start) * 1000
-    detections = []
-    for box, score, label in zip(
-        prediction.boxes, prediction.scores, prediction.labels, strict=True
-    ):
-        if score < conf or (classes is not None and int(label) not in classes):
-            continue
-        detections.append(
-            {
-                "label": VOC_CLASSES[int(label)],
-                "score": round(float(score), 4),
-                "box_xyxy": [round(float(v), 1) for v in box],
-            }
-        )
-    detections.sort(key=lambda d: -d["score"])
-    counts: dict[str, int] = {}
-    for d in detections:
-        counts[d["label"]] = counts.get(d["label"], 0) + 1
-    return DetectionResult(
-        detections=detections,
-        counts_per_class=dict(sorted(counts.items())),
-        inference_ms=round(inference_ms, 1),
-        image_size={"width": image.width, "height": image.height},
-        threshold=conf,
-        backend=detector.backend,
-    )
-
-
-def annotate(image: Image.Image, result: DetectionResult) -> Image.Image:
-    """The image with each detection's box, class and score drawn on it."""
-    labels = [VOC_CLASSES.index(d["label"]) for d in result.detections]
-    scores = [d["score"] for d in result.detections]
-    boxes = [d["box_xyxy"] for d in result.detections]
-    return draw_boxes(image, boxes, detection_texts(labels, scores), BOX_COLOR)
-
-
 def png_bytes(image: Image.Image) -> bytes:
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
-
-
-def operating_threshold(cfg: DeployConfig, results_dir: Path) -> float:
-    """The deployed run's F1-optimal confidence on val (scripts/operating_threshold.py)."""
-    path = results_dir / "runs" / cfg.run_id / "operating_threshold.json"
-    return json.loads(path.read_text())["operating_threshold"]["threshold"]
 
 
 def model_info(cfg: DeployConfig, results_dir: Path, backend: str) -> dict:
