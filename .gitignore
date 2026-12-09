@@ -10,6 +10,9 @@
 *_openvino_model/
 kaggle/kernels/
 
+# Built static Space (scripts/build_web.py)
+/dist/
+
 # Python / tooling
 __pycache__/
 *.py[cod]
@@ -26,3 +29,9 @@ htmlcov/
 .vscode/
 .idea/
 .DS_Store
+
+# Private planning and process notes: kept locally, not published (owner decision 2026-12-09)
+/docs/
+/PLAN.md
+/CLAUDE.md
+/reports/AI_USAGE.md

@@ -1,0 +1,49 @@
+{
+  "run_id": "E6s_20261102-1659_3f5e706",
+  "pytorch_val": {
+    "map50": 0.8690264225006104,
+    "map50_95": 0.7145063877105713
+  },
+  "int8_calibration": {
+    "split": "train",
+    "images": 200,
+    "seed": 0
+  },
+  "variants": {
+    "fp32": {
+      "file": "best.onnx",
+      "bytes": 38185681,
+      "sha256": "bfb804d367de2f7c0bb3479782d0b3da88b3d9800ed1801fa615ef9072ee5bda",
+      "val_map50": 0.8690264225006104,
+      "val_map50_95": 0.7145063877105713,
+      "delta_map50_vs_pytorch": 0.0,
+      "delta_map50_95_vs_pytorch": 0.0
+    },
+    "fp16": {
+      "file": "best_fp16.onnx",
+      "bytes": 19156042,
+      "sha256": "8e20e420cf36113f92937f9b3e789cf0e88e239946b6bceefd07f9590dfe99a2",
+      "val_map50": 0.8691100478172302,
+      "val_map50_95": 0.7147005200386047,
+      "delta_map50_vs_pytorch": 8.362531661987305e-05,
+      "delta_map50_95_vs_pytorch": 0.00019413232803344727
+    },
+    "int8": {
+      "file": "best_int8.onnx",
+      "bytes": 10248555,
+      "sha256": "5bf37cea64ec199548e74e396afc8923b9f5af4cb64b19157ba0ec18a1937935",
+      "val_map50": 0.8513564467430115,
+      "val_map50_95": 0.6921640634536743,
+      "delta_map50_vs_pytorch": -0.017669975757598877,
+      "delta_map50_95_vs_pytorch": -0.022342324256896973
+    }
+  },
+  "browser_preprocessing": {
+    "variant": "fp32",
+    "resize": "bilinear (web/detector.js)",
+    "val_map50": 0.869243323802948,
+    "val_map50_95": 0.7164193391799927,
+    "delta_map50_vs_pytorch": 0.00021690130233764648,
+    "delta_map50_95_vs_pytorch": 0.0019129514694213867
+  }
+}

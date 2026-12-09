@@ -191,6 +191,32 @@ class DataConfig(BaseModel):
     )
 
 
+class DeployConfig(BaseModel):
+    """configs/deploy.yaml: the one deployed model, pinned by Hub revision and sha256 (Phase 7)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    exp_id: str
+    run_id: str = Field(
+        description="Canonical run; its results/runs/<run_id>/ files feed /model-info."
+    )
+    hub_repo: str
+    hub_filename: str
+    hub_revision: str = Field(
+        pattern=r"^[0-9a-f]{40}$", description="Commit on the Hub, never a branch."
+    )
+    weights_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    imgsz: int = 640
+    # The ONNX model the static web demo loads (ADR-017); unset until it is uploaded to the Hub.
+    web_model_repo: str | None = None
+    web_model_file: str | None = None
+    web_model_revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    web_model_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    # FP16 variant for the web page's WebGPU path (same repo and revision; WASM stays FP32).
+    web_model_fp16_file: str | None = None
+    web_model_fp16_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
 ConfigT = TypeVar("ConfigT", bound=BaseModel)
 
 

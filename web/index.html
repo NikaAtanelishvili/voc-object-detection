@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VOC object detector</title>
+  <style>
+    :root { --fg: #1d1d1f; --muted: #6b6b70; --bg: #fafafa; --card: #fff; --line: #e3e3e6; --accent: #d93025; }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #ececee; --muted: #a0a0a6; --bg: #141416; --card: #1d1d20; --line: #2e2e33; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.5rem; margin: 0 0 4px; }
+    p.lead { color: var(--muted); margin: 0 0 20px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+    canvas { width: 100%; height: auto; border-radius: 6px; background: var(--line); display: block; }
+    .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .examples img { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; cursor: pointer;
+                    border: 2px solid transparent; }
+    .examples img:hover { border-color: var(--accent); }
+    label { display: block; font-weight: 600; margin: 12px 0 4px; }
+    input[type=range] { width: 100%; }
+    .classes { display: grid; grid-template-columns: 1fr 1fr; font-size: 13px; max-height: 210px; overflow: auto; }
+    .classes label { font-weight: 400; margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { text-align: left; padding: 3px 0; border-bottom: 1px solid var(--line); }
+    td.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .status { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .stat { font-size: 1.4rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Pascal VOC object detector</h1>
+  <p class="lead">YOLO26s fine-tuned on VOC 2012 (20 classes), running entirely in your browser with
+    ONNX Runtime Web. Your images never leave your device.</p>
+  <div class="grid">
+    <section class="card">
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp">
+      <div class="examples" id="examples"></div>
+      <canvas id="canvas" width="640" height="480"></canvas>
+      <div class="status" id="status">Loading model…</div>
+    </section>
+    <aside class="card">
+      <div><span class="stat" id="latency">–</span> <span class="status" id="backend"></span></div>
+      <label for="conf">Confidence threshold: <span id="confValue"></span></label>
+      <input type="range" id="conf" min="0.05" max="0.95" step="0.01">
+      <label>Only these classes (none checked: all)</label>
+      <div class="classes" id="classes"></div>
+      <label>Counts</label>
+      <table id="counts"><tbody><tr><td class="status">No image yet</td></tr></tbody></table>
+      <p class="status" id="info"></p>
+    </aside>
+  </div>
+</main>
+<script type="module">
+  import { Detector } from "./detector.js";
+
+  const $ = (id) => document.getElementById(id);
+  const config = await (await fetch("config.json")).json();
+  const params = new URLSearchParams(location.search);
+  // ?model= / ?model_fp16= override the pinned files (local tests); ?backend=webgpu|wasm forces one.
+  const models = params.has("model")
+    ? { fp32: params.get("model"), fp16: params.get("model_fp16") }
+    : { fp32: config.model.url, fp16: config.model.url_fp16 };
+
+  $("conf").value = config.threshold;
+  $("confValue").textContent = config.threshold.toFixed(2);
+  const vocNames = [...new Set(config.labels)];
+  $("classes").innerHTML = vocNames.map((n) => `<label><input type="checkbox" value="${n}"> ${n}</label>`).join("");
+  $("info").textContent = `Default threshold = F1-optimal on val. Model ${config.model.run_id}: ` +
+    `val mAP50 ${config.metrics.val_map50.toFixed(3)}, test mAP50 ${config.metrics.test_map50.toFixed(3)}.`;
+  // crossorigin: the Space serves example files through a redirect to Hugging Face's CDN, and under
+  // COEP require-corp a no-cors <img> from another origin is blocked; CORS mode is allowed.
+  $("examples").innerHTML = config.examples.map((e) => `<img src="${e}" alt="example" crossorigin="anonymous">`).join("");
+
+  let detector, current = null, last = null;
+  try {
+    detector = await Detector.create(models, config, params.get("backend"));
+    $("status").textContent = "Model ready. Choose an image or an example.";
+    const threads = detector.threads ? `, ${detector.threads} thread${detector.threads > 1 ? "s" : ""}` : "";
+    $("backend").textContent = `ms per image (${detector.backend} ${detector.precision}${threads})`;
+  } catch (err) {
+    $("status").textContent = `Could not load the model: ${err.message}`;
+    throw err;
+  }
+
+  async function loadImage(blob) {
+    // colorSpaceConversion "none": pixels as stored in the file, as Python decodes them.
+    const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bitmap, 0, 0);
+    return { bitmap, data: ctx.getImageData(0, 0, bitmap.width, bitmap.height) };
+  }
+
+  function draw() {
+    if (!current || !last) return;
+    const conf = parseFloat($("conf").value);
+    const keep = new Set([...document.querySelectorAll("#classes input:checked")].map((c) => c.value));
+    const shown = last.detections.filter((d) => d.score > conf && (keep.size === 0 || keep.has(d.name)));
+    const canvas = $("canvas"), ctx = canvas.getContext("2d");
+    canvas.width = current.bitmap.width; canvas.height = current.bitmap.height;
+    ctx.drawImage(current.bitmap, 0, 0);
+    const lw = Math.max(2, canvas.width / 250);
+    ctx.lineWidth = lw; ctx.font = `${Math.max(12, canvas.width / 45)}px system-ui`;
+    for (const d of shown) {
+      const [x1, y1, x2, y2] = d.box, text = `${d.name} ${d.score.toFixed(2)}`;
+      ctx.strokeStyle = "#d93025"; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      const tw = ctx.measureText(text).width, th = parseInt(ctx.font) + 4;
+      ctx.fillStyle = "#d93025"; ctx.fillRect(x1, Math.max(0, y1 - th), tw + 6, th);
+      ctx.fillStyle = "#fff"; ctx.fillText(text, x1 + 3, Math.max(0, y1 - th) + th - 5);
+    }
+    const counts = {};
+    for (const d of shown) counts[d.name] = (counts[d.name] ?? 0) + 1;
+    const rows = Object.entries(counts).sort();
+    $("counts").innerHTML = rows.length
+      ? `<tbody>${rows.map(([n, c]) => `<tr><td>${n}</td><td class="n">${c}</td></tr>`).join("")}</tbody>`
+      : `<tbody><tr><td class="status">Nothing above the threshold</td></tr></tbody>`;
+  }
+
+  async function run(blob) {
+    $("status").textContent = "Detecting…";
+    current = await loadImage(blob);
+    // Detect once at the slider's minimum; moving the slider or the class filter only redraws.
+    last = await detector.detect(current.data, 0.05);
+    $("latency").textContent = last.ms.toFixed(0);
+    $("status").textContent = `${current.bitmap.width}×${current.bitmap.height} image.`;
+    draw();
+  }
+
+  $("file").addEventListener("change", (e) => e.target.files[0] && run(e.target.files[0]));
+  $("examples").addEventListener("click", async (e) => {
+    if (e.target.tagName === "IMG") run(await (await fetch(e.target.src)).blob());
+  });
+  $("conf").addEventListener("input", () => { $("confValue").textContent = parseFloat($("conf").value).toFixed(2); draw(); });
+  $("classes").addEventListener("change", draw);
+
+  // Hook for scripts/web_parity.py: raw detections for an image URL at a given confidence.
+  window.vocdet = {
+    ready: true,
+    threads: detector.threads,
+    backend: detector.backend,
+    precision: detector.precision,
+    async detectUrl(url, conf) {
+      const image = await loadImage(await (await fetch(url)).blob());
+      return (await detector.detect(image.data, conf)).detections;
+    },
+  };
+</script>
+</body>
+</html>

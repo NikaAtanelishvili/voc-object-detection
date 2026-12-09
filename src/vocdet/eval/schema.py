@@ -10,9 +10,12 @@ exactly the metrics computed in memory during the run.
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
-import pandas as pd
+
+if TYPE_CHECKING:  # pandas only for the annotation table; the service image does not install it
+    import pandas as pd
 
 NUM_CLASSES = 20
 
@@ -114,7 +117,7 @@ def read_ground_truth(path: Path) -> list[GroundTruth]:
 
 
 def ground_truth_from_annotations(
-    annotations: pd.DataFrame, image_ids: list[str]
+    annotations: "pd.DataFrame", image_ids: list[str]
 ) -> list[GroundTruth]:
     """Ground truth for a split from the canonical table, in image_ids order.
 

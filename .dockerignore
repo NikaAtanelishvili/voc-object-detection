@@ -1,0 +1,10 @@
+# Build context is the repo root; the image needs only what app/Dockerfile copies.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!app/
+!configs/deploy.yaml
+!results/runs/E6s_20261102-1659_3f5e706/
+**/__pycache__

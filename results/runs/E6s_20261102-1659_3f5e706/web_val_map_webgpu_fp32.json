@@ -1,0 +1,10 @@
+{
+  "backend": "webgpu",
+  "variant": "fp32",
+  "images": 572,
+  "browser": "ms per image (webgpu fp32)",
+  "val_map50": 0.869243323802948,
+  "val_map50_95": 0.7164193391799927,
+  "delta_map50_vs_evaluated": 0.00021690130233764648,
+  "delta_map50_95_vs_evaluated": 0.0019129514694213867
+}

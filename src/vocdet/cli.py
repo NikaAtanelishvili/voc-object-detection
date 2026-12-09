@@ -8,6 +8,10 @@ from vocdet import __version__
 
 logger = logging.getLogger(__name__)
 
+# The test split is deliberately absent: only scripts/final_test_eval.py may score it, once per
+# model and with a logged reason for any rerun (hard rule 4).
+CLI_SPLITS = ("train", "val")
+
 
 def add_data_dir_arguments(parser: argparse.ArgumentParser) -> None:
     """--data-dir, --data-config, --resolve-only: shared by commands that read prepared data."""
@@ -84,14 +88,14 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = sub.add_parser("eval", help="Evaluate a predictions JSON on a split (the one evaluator).")
     ev.add_argument("--pred", type=Path, required=True, help="Predictions JSON (eval/schema.py).")
-    ev.add_argument("--split", choices=["train", "val", "test"], default="val")
+    ev.add_argument("--split", choices=CLI_SPLITS, default="val")
     ev.add_argument("--annotations", type=Path, default=Path("data/processed/annotations.parquet"))
     ev.add_argument("--splits-dir", type=Path, default=Path("splits"))
     ev.add_argument("--out", type=Path, help="Write metrics JSON here (default: print only).")
 
     errors = sub.add_parser("errors", help="TIDE-lite error analysis of a predictions JSON.")
     errors.add_argument("--pred", type=Path, required=True)
-    errors.add_argument("--split", choices=["train", "val", "test"], default="val")
+    errors.add_argument("--split", choices=CLI_SPLITS, default="val")
     errors.add_argument("--threshold", type=float, default=0.5, help="Minimum detection score.")
     errors.add_argument(
         "--annotations", type=Path, default=Path("data/processed/annotations.parquet")
@@ -117,6 +121,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Run ID of an interrupted run attached as a kernel source: resume from its "
         "<run_id>/weights/last.pt under /kaggle/input (ADR-012).",
     )
+
+    pr = sub.add_parser("predict", help="Detect objects in a folder of images (deployed model).")
+    pr.add_argument("--images", type=Path, required=True, help="Folder of JPEG/PNG/WebP images.")
+    pr.add_argument(
+        "--out", type=Path, required=True, help="Writes annotated/, detections.{json,csv}."
+    )
+    pr.add_argument("--backend", choices=["onnx", "pytorch"], default="onnx")
+    pr.add_argument("--weights", type=Path, help="Default: runs/<run_id>/weights/best.{onnx,pt}.")
+    pr.add_argument("--conf", type=float, help="Default: the operating threshold (val F1-optimal).")
+    pr.add_argument("--classes", help="Comma-separated VOC class names to keep (default: all).")
+    pr.add_argument("--deploy-config", type=Path, default=Path("configs/deploy.yaml"))
+    pr.add_argument("--results-dir", type=Path, default=Path("results"))
 
     ty = sub.add_parser("train-yolo", help="Fine-tune YOLO26 with Ultralytics (E0a-yolo, E2-E5).")
     ty.add_argument("--config", type=Path, required=True)
@@ -242,6 +258,25 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         out_dir = args.out_dir or Path("runs") / resolve_run_id(cfg.exp_id)
         train_frcnn(cfg, args.config, data_dir, out_dir, resume=resume)
+        return 0
+    if args.command == "predict":
+        from vocdet.config import DeployConfig, load_job_config
+        from vocdet.constants import VOC_CLASSES
+        from vocdet.inference.batch import predict_folder
+        from vocdet.inference.service import default_weights, load_detector, operating_threshold
+
+        cfg = load_job_config(args.deploy_config, DeployConfig)
+        classes = None
+        if args.classes:
+            names = [c.strip() for c in args.classes.split(",") if c.strip()]
+            unknown = sorted(set(names) - set(VOC_CLASSES))
+            if unknown:
+                parser.error(f"unknown classes {unknown}; valid: {', '.join(VOC_CLASSES)}")
+            classes = {VOC_CLASSES.index(c) for c in names}
+        weights = args.weights or default_weights(cfg, args.backend, Path.cwd())
+        detector = load_detector(cfg, args.backend, weights)
+        conf = args.conf if args.conf is not None else operating_threshold(cfg, args.results_dir)
+        predict_folder(detector, args.images, args.out, conf, classes, model=cfg.run_id)
         return 0
     if args.command == "train-yolo":
         from vocdet.config import YoloConfig, load_job_config

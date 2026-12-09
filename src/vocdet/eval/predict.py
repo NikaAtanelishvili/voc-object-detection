@@ -13,49 +13,19 @@ import numpy as np
 import torch
 from torchvision.io import ImageReadMode, decode_image
 
-from vocdet.constants import COCO_TO_VOC, VOC_CLASSES
 from vocdet.data.dataset import LABEL_OFFSET
+
+# Re-exported: the mapping lives in a torch-free module so the ONNX service can use it.
+from vocdet.eval.postprocess import (  # noqa: F401
+    MAX_DETECTIONS,
+    MODEL_MAX_DET,
+    SCORE_THRESHOLD,
+    build_class_map,
+    to_voc_prediction,
+)
 from vocdet.eval.schema import Prediction
 
 logger = logging.getLogger(__name__)
-
-SCORE_THRESHOLD = 0.001  # standard for mAP (PLAN.md §4)
-MAX_DETECTIONS = 100  # kept per image after mapping to VOC classes
-MODEL_MAX_DET = 300  # asked from the model before mapping, so non-VOC classes cannot use up the 100
-
-
-def build_class_map(model_names: dict[int, str]) -> dict[int, int]:
-    """Model class index -> VOC index, by name.
-
-    VOC names map to themselves (fine-tuned models); COCO names go through COCO_TO_VOC (zero-shot);
-    anything else is dropped. Raises unless all 20 VOC classes are covered.
-    """
-    class_map = {}
-    for index, name in model_names.items():
-        voc_name = name if name in VOC_CLASSES else COCO_TO_VOC.get(name)
-        if voc_name is not None:
-            class_map[int(index)] = VOC_CLASSES.index(voc_name)
-    if sorted(class_map.values()) != list(range(len(VOC_CLASSES))):
-        raise ValueError(
-            f"Model classes do not cover all 20 VOC classes: {sorted(class_map.values())}"
-        )
-    return class_map
-
-
-def to_voc_prediction(
-    image_id: str,
-    boxes: np.ndarray,
-    scores: np.ndarray,
-    model_labels: np.ndarray,
-    class_map: dict[int, int],
-    max_detections: int = MAX_DETECTIONS,
-) -> Prediction:
-    """Map labels to VOC, drop unmapped classes, keep the top max_detections by score."""
-    keep = np.array([int(label) in class_map for label in model_labels], dtype=bool)
-    boxes, scores, model_labels = boxes[keep], scores[keep], model_labels[keep]
-    order = np.argsort(-scores, kind="stable")[:max_detections]
-    labels = np.array([class_map[int(label)] for label in model_labels[order]], dtype=np.int64)
-    return Prediction(image_id, boxes[order], scores[order], labels)
 
 
 def _batches(items: list, size: int) -> Iterator[list]:
@@ -72,7 +42,10 @@ def predict_yolo(
 ) -> list[Prediction]:
     """Run an Ultralytics model and convert every result. image_id = file stem.
 
-    Ultralytics returns boxes already scaled back to original image pixels, in xyxy.
+    Ultralytics returns boxes already scaled back to original image pixels, in xyxy. Its predict
+    default (rect=True) pads one image, or a batch of equal shapes, only to a multiple of the stride
+    but pads a mixed batch to a full square, so results would depend on batch composition.
+    rect=False always letterboxes to imgsz x imgsz, as the service and static exports do (ADR-016).
     """
     class_map = build_class_map(model.names)
     predictions = []
@@ -83,6 +56,7 @@ def predict_yolo(
             max_det=MODEL_MAX_DET,
             imgsz=imgsz,
             device=device,
+            rect=False,  # square letterbox for every image: batch-independent (ADR-016)
             verbose=False,
         )
         for path, r in zip(chunk, results, strict=True):
