@@ -139,6 +139,9 @@ export class Detector {
   constructor(session, backend, config) {
     this.session = session;
     this.backend = backend;
+    // WASM threads need SharedArrayBuffer, which needs a cross-origin isolated page (COOP + COEP);
+    // onnxruntime-web then picks its own default thread count and records it here.
+    this.threads = backend === "wasm" ? (self.crossOriginIsolated ? ort.env.wasm.numThreads : 1) : null;
     this.size = config.imgsz;
     this.labels = config.labels; // model class index -> VOC class name
   }

@@ -30,6 +30,14 @@ colorTo: gray
 sdk: static
 app_file: index.html
 license: agpl-3.0
+# Cross-origin isolation (COOP + COEP) enables SharedArrayBuffer, so ONNX Runtime Web runs WASM on
+# several threads. The model (huggingface.co) and onnxruntime-web (jsDelivr) send CORS headers, so
+# they still load under require-corp. Measured 2026-12-10: the page is isolated both on the direct
+# *.static.hf.space URL and inside the huggingface.co Space iframe.
+custom_headers:
+  cross-origin-embedder-policy: require-corp
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: cross-origin
 short_description: YOLO26s on Pascal VOC, in the browser (ONNX Runtime Web)
 ---
 

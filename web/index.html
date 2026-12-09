@@ -71,13 +71,16 @@
   $("classes").innerHTML = vocNames.map((n) => `<label><input type="checkbox" value="${n}"> ${n}</label>`).join("");
   $("info").textContent = `Default threshold = F1-optimal on val. Model ${config.model.run_id}: ` +
     `val mAP50 ${config.metrics.val_map50.toFixed(3)}, test mAP50 ${config.metrics.test_map50.toFixed(3)}.`;
-  $("examples").innerHTML = config.examples.map((e) => `<img src="${e}" alt="example">`).join("");
+  // crossorigin: the Space serves example files through a redirect to Hugging Face's CDN, and under
+  // COEP require-corp a no-cors <img> from another origin is blocked; CORS mode is allowed.
+  $("examples").innerHTML = config.examples.map((e) => `<img src="${e}" alt="example" crossorigin="anonymous">`).join("");
 
   let detector, current = null, last = null;
   try {
     detector = await Detector.create(modelUrl, config);
     $("status").textContent = "Model ready. Choose an image or an example.";
-    $("backend").textContent = `ms per image (${detector.backend})`;
+    const threads = detector.threads ? `, ${detector.threads} thread${detector.threads > 1 ? "s" : ""}` : "";
+    $("backend").textContent = `ms per image (${detector.backend}${threads})`;
   } catch (err) {
     $("status").textContent = `Could not load the model: ${err.message}`;
     throw err;
@@ -137,6 +140,7 @@
   // Hook for scripts/web_parity.py: raw detections for an image URL at a given confidence.
   window.vocdet = {
     ready: true,
+    threads: detector.threads,
     async detectUrl(url, conf) {
       const image = await loadImage(await (await fetch(url)).blob());
       return (await detector.detect(image.data, conf)).detections;
