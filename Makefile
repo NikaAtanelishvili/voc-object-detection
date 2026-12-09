@@ -1,6 +1,6 @@
 # Developer entry points (make <target>). Stubs name the task that implements them.
 .PHONY: setup fmt fmt-check lint test check kaggle-run kaggle-pull results report bench serve \
-	docker-build docker-run deploy onnx web web-local web-parity
+	docker-build docker-build-pytorch docker-run docker-run-pytorch deploy onnx web web-local web-parity
 
 UV := uv run
 
@@ -50,15 +50,24 @@ bench:
 serve:
 	$(UV) uvicorn app.main:app --host 0.0.0.0 --port 7860
 
-# HF_TOKEN from .env reaches the build only as a BuildKit secret (needed while the model repo is
-# private; never written to a layer). An empty token is ignored by app/download_weights.py.
-docker-build:
-	set -a; [ -f .env ] && . ./.env; set +a; \
+# Local REST API images (ADR-016). docker-build: ONNX Runtime only (default, no PyTorch);
+# docker-build-pytorch: the PyTorch backend. HF_TOKEN from .env reaches the build only as a BuildKit
+# secret, for a private model repo (the current one is public); an empty token is ignored.
+DOCKER_BUILD = set -a; [ -f .env ] && . ./.env; set +a; \
 	HF_TOKEN="$${HF_TOKEN:-}" docker build -f app/Dockerfile --secret id=hf_token,env=HF_TOKEN \
-		--build-arg GIT_SHA=$$(git rev-parse --short HEAD) -t vocdet-demo .
+		--build-arg GIT_SHA=$$(git rev-parse --short HEAD)
+
+docker-build:
+	$(DOCKER_BUILD) --target onnx -t vocdet-demo .
+
+docker-build-pytorch:
+	$(DOCKER_BUILD) --target pytorch -t vocdet-demo:pytorch .
 
 docker-run:
 	docker run --rm -p 7860:7860 vocdet-demo
+
+docker-run-pytorch:
+	docker run --rm -p 7860:7860 vocdet-demo:pytorch
 
 # Static in-browser demo (ADR-017). onnx: export FP32/FP16/INT8 and measure them on val.
 # web: build dist/space; web-local serves it with the local model at http://localhost:8000.
