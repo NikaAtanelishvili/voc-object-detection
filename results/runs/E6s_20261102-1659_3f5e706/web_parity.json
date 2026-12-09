@@ -1,12 +1,15 @@
 {
   "images": 20,
   "conf": 0.1,
+  "backend": "wasm",
+  "variant": "fp32",
+  "reference": "best.onnx",
   "tolerances": {
     "box_px": 0.05,
     "score": 0.001,
     "margin": 0.02
   },
-  "browser_backend": "ms per image (wasm)",
+  "browser_backend": "ms per image (wasm fp32, 1 thread)",
   "detections_python": 68,
   "detections_js": 68,
   "max_box_diff_px": 7.581710815429688e-05,
