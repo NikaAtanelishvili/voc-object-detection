@@ -34,6 +34,16 @@ app = [
     "python-multipart==0.0.34",
     "uvicorn==0.56.0",
 ]
+# serve: what the ONNX service imports at runtime, without PyTorch/Ultralytics. The default Docker
+# image installs only this group and runs vocdet from src/ (ADR-016); pins match the lock.
+serve = [
+    { include-group = "app" },
+    "numpy==2.1.3",
+    "opencv-python==5.0.0.93",
+    "pillow==13.0.0",
+    "pydantic==2.14.1",
+    "pyyaml==6.0.3",
+]
 dev = [
     "huggingface-hub==2.3.0",
     "jinja2==3.1.6",
