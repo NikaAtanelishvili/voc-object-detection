@@ -18,7 +18,12 @@ from typing import Protocol
 import cv2
 import numpy as np
 
-from vocdet.eval.predict import MAX_DETECTIONS, MODEL_MAX_DET, build_class_map, to_voc_prediction
+from vocdet.eval.postprocess import (
+    MAX_DETECTIONS,
+    MODEL_MAX_DET,
+    build_class_map,
+    to_voc_prediction,
+)
 from vocdet.eval.schema import Prediction
 
 
